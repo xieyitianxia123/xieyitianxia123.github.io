@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Happy Birthday 🎉</title>
+<style>
+  html,body{height:100%;margin:0;overflow:hidden;font-family:sans-serif;}
+  body{
+    background: linear-gradient(270deg,#ff9a9e,#fad0c4,#f6d365,#fda085,#84fab0,#8fd3f4);
+    background-size:1200% 1200%;
+    animation:bgMove 30s ease infinite;
+    display:flex;justify-content:center;align-items:center;flex-direction:column;
+    overflow:hidden;
+  }
+  @keyframes bgMove{
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+  }
+
+  h1{
+    font-size: clamp(40px,8vw,80px);
+    color:#fff;
+    text-shadow:0 0 10px #ff6b6b,0 0 20px #f6d365,0 0 40px #fda085;
+    animation: neon 2s ease-in-out infinite alternate;
+    margin:20px 0;
+    z-index:10;
+  }
+  @keyframes neon{
+    from{text-shadow:0 0 8px #ff9a9e,0 0 20px #f6d365}
+    to{text-shadow:0 0 16px #fff,0 0 40px #84fab0,0 0 60px #8fd3f4}
+  }
+
+  /* balloons */
+  .balloon{
+    position:absolute;
+    width:80px;height:100px;border-radius:50% 50% 48% 48%;
+    display:flex;align-items:flex-end;justify-content:center;
+    filter:drop-shadow(0 6px 6px rgba(0,0,0,0.2));
+    animation: floatBalloon 8s ease-in-out infinite;
+  }
+  .balloon::after{
+    content:"";width:2px;height:60px;background:rgba(0,0,0,.25);
+    position:absolute;bottom:-60px;left:50%;transform:translateX(-50%);
+  }
+  @keyframes floatBalloon{
+    0%{transform:translateY(0) rotate(0)}
+    50%{transform:translateY(-60px) rotate(6deg)}
+    100%{transform:translateY(0) rotate(0)}
+  }
+
+  /* control buttons */
+  .controls{position:fixed;bottom:20px;right:20px;z-index:20;display:flex;gap:10px;}
+  .btn{background:#fff;padding:10px 14px;border-radius:12px;border:0;
+       box-shadow:0 6px 12px rgba(0,0,0,0.15);cursor:pointer;font-weight:600}
+  canvas{position:absolute;inset:0;pointer-events:none;}
+</style>
+</head>
+<body>
+  <h1 id="title">生日快乐！</h1>
+  <canvas id="confetti"></canvas>
+  <canvas id="fireworks"></canvas>
+
+  <div class="controls">
+    <button class="btn" id="confettiBtn">🎊 彩纸</button>
+    <button class="btn" id="fireworkBtn">✨ 烟花</button>
+    <button class="btn" id="musicBtn">🔈 音乐</button>
+  </div>
+
+<script>
+/* ===== URL 参数设置名字 ===== */
+const params = new URLSearchParams(location.search);
+const name = params.get("name");
+if(name){ document.getElementById("title").textContent = name + "，生日快乐！"; }
+
+/* ===== 漂浮气球随机生成 ===== */
+function spawnBalloons(){
+  const colors=['#ff6b6b','#f6d365','#84fab0','#8fd3f4','#a18cd1','#fbc2eb'];
+  for(let i=0;i<8;i++){
+    const b=document.createElement("div");
+    b.className="balloon";
+    b.style.left=Math.random()*100+"%";
+    b.style.bottom="-120px";
+    b.style.background=colors[Math.floor(Math.random()*colors.length)];
+    b.style.animationDuration=(6+Math.random()*4)+"s";
+    document.body.appendChild(b);
+  }
+}
+spawnBalloons();
+
+/* ===== Confetti 彩纸雨 ===== */
+const confettiCanvas=document.getElementById("confetti");
+const ctx=confettiCanvas.getContext("2d");
+let W=innerWidth,H=innerHeight; confettiCanvas.width=W; confettiCanvas.height=H;
+let confetti=[];
+function random(min,max){return Math.random()*(max-min)+min}
+function makeConfetti(){
+  return {x:Math.random()*W,y:-20,r:random(6,12),
+          dx:random(-2,2),dy:random(2,6),
+          color:`hsl(${Math.random()*360},100%,60%)`};
+}
+function drawConfetti(){
+  ctx.clearRect(0,0,W,H);
+  for(let i=0;i<confetti.length;i++){
+    let p=confetti[i];
+    p.x+=p.dx;p.y+=p.dy;
+    ctx.fillStyle=p.color;
+    ctx.fillRect(p.x,p.y,p.r,p.r*0.6);
+    if(p.y>H) confetti[i]=makeConfetti();
+  }
+  requestAnimationFrame(drawConfetti);
+}
+function startConfetti(){
+  confetti=Array.from({length:150},makeConfetti);
+}
+drawConfetti();
+
+/* ===== Fireworks 烟花 ===== */
+const fwCanvas=document.getElementById("fireworks");
+const fctx=fwCanvas.getContext("2d");
+fwCanvas.width=W;fwCanvas.height=H;
+let fireworks=[];
+function Firework(x,y){
+  this.x=x;this.y=y;this.particles=[];
+  for(let i=0;i<60;i++){
+    this.particles.push({
+      x:x,y:y,
+      dx:Math.cos(i*6*Math.PI/180)*Math.random()*6,
+      dy:Math.sin(i*6*Math.PI/180)*Math.random()*6,
+      life:100,color:`hsl(${Math.random()*360},100%,60%)`
+    });
+  }
+}
+function updateFireworks(){
+  fctx.fillStyle="rgba(0,0,0,0.15)";
+  fctx.fillRect(0,0,W,H);
+  fireworks.forEach((fw,fi)=>{
+    fw.particles.forEach((p,pi)=>{
+      p.x+=p.dx;p.y+=p.dy;p.dy+=0.05;p.life--;
+      fctx.fillStyle=p.color;
+      fctx.fillRect(p.x,p.y,2,2);
+      if(p.life<=0) fw.particles.splice(pi,1);
+    });
+    if(fw.particles.length===0) fireworks.splice(fi,1);
+  });
+  requestAnimationFrame(updateFireworks);
+}
+updateFireworks();
+
+/* ===== 控件事件 ===== */
+document.getElementById("confettiBtn").onclick=()=>startConfetti();
+document.getElementById("fireworkBtn").onclick=()=>{
+  fireworks.push(new Firework(Math.random()*W,H*0.4+Math.random()*H*0.3));
+}
+
+/* ===== 音乐 ===== */
+let audioCtx=null;
+function playTone(freq,time,duration){
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type="sine";o.frequency.value=freq;
+  o.connect(g);g.connect(audioCtx.destination);
+  g.gain.setValueAtTime(0.001,time);
+  g.gain.exponentialRampToValueAtTime(0.15,time+0.02);
+  g.gain.exponentialRampToValueAtTime(0.001,time+duration);
+  o.start(time);o.stop(time+duration+0.05);
+}
+const notes={'C4':261.6,'D4':293.7,'E4':329.6,'F4':349.2,'G4':392,'A4':440,'B4':494,'C5':523,'D5':587,'E5':659,'G5':784};
+const melody=[['G4',0.5],['G4',0.5],['A4',1],['G4',1],['C5',1],['B4',2],
+              ['G4',0.5],['G4',0.5],['A4',1],['G4',1],['D5',1],['C5',2],
+              ['G4',0.5],['G4',0.5],['G5',1],['E5',1],['C5',1],['B4',1],['A4',2],
+              ['F5',0.5],['F5',0.5],['E5',1],['C5',1],['D5',1],['C5',2]];
+document.getElementById("musicBtn").onclick=async()=>{
+  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended") await audioCtx.resume();
+  let t=audioCtx.currentTime+0.1,tempo=0.45;
+  for(const [n,d] of melody){
+    playTone(notes[n]||440,t,d*tempo*0.95);
+    t+=d*tempo;
+  }
+}
+</script>
+</body>
+</html>
